@@ -1,0 +1,73 @@
+{
+  "title": "Hermes: Job Dispatch Platform",
+  "uid": "hermes-main",
+  "tags": ["hermes"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queue Depth (HPA scaling signal)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "hermes_queue_depth", "legendFormat": "queue depth" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Worker Replica Count",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "kube_deployment_status_replicas{deployment=\"hermes-worker\", namespace=\"hermes\"}", "legendFormat": "replicas" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Job Throughput",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "sum(rate(hermes_jobs_completed_total[5m]))", "legendFormat": "completed/sec" },
+        { "expr": "sum(rate(hermes_jobs_failed_total[5m]))", "legendFormat": "failed/sec" },
+        { "expr": "sum(rate(hermes_jobs_poisoned_total[5m]))", "legendFormat": "poisoned/sec" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Job Duration p95",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(hermes_job_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95 duration (s)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Node CPU Utilization",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+          "legendFormat": "{{instance}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Jobs Submitted (total)",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        { "expr": "sum(hermes_jobs_submitted_total)", "legendFormat": "submitted" }
+      ]
+    }
+  ]
+}

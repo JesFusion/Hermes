@@ -1,0 +1,18 @@
+# CGO_ENABLED=0 static binary is required for the FROM scratch stage below to run at all.
+FROM golang:1.22-alpine AS builder
+
+WORKDIR /src
+
+COPY go.mod ./
+COPY cmd ./cmd
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /hermes-api ./cmd/api
+
+FROM scratch
+
+COPY --from=builder /hermes-api /hermes-api
+
+EXPOSE 8080
+
+ENTRYPOINT ["/hermes-api"]

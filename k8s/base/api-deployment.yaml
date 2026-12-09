@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-api
+  namespace: hermes
+  labels:
+    app: hermes-api
+spec:
+  # Fixed at 2, not HPA-managed: hermes-api is a thin HTTP front door, not the
+  # autoscaling target. See hpa.yaml, which scales hermes-worker instead.
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hermes-api
+  template:
+    metadata:
+      labels:
+        app: hermes-api
+    spec:
+      containers:
+        - name: hermes-api
+          image: hermes-api
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: hermes-config
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 24Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes-api
+  namespace: hermes
+spec:
+  selector:
+    app: hermes-api
+  ports:
+    - port: 8080
+      targetPort: 8080

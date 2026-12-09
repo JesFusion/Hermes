@@ -1,0 +1,45 @@
+services:
+  # appendonly + the named volume mean `docker compose restart` doesn't silently
+  # drop every job sitting in the queue.
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      REDIS_ADDR: "redis:6379"
+      QUEUE_MAIN_KEY: "hermes:jobs"
+      QUEUE_PROCESSING_KEY: "hermes:processing:api"
+      QUEUE_POISON_KEY: "hermes:poison"
+    depends_on:
+      - redis
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    ports:
+      - "9090:9090"
+    environment:
+      PORT: "9090"
+      REDIS_ADDR: "redis:6379"
+      QUEUE_MAIN_KEY: "hermes:jobs"
+      QUEUE_PROCESSING_KEY: "hermes:processing:worker"
+      QUEUE_POISON_KEY: "hermes:poison"
+      WORKER_CONCURRENCY: "4"
+      SIMULATED_FAILURE_RATE: "0.1"
+    depends_on:
+      - redis
+
+volumes:
+  redis-data:

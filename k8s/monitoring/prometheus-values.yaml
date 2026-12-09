@@ -1,0 +1,44 @@
+alertmanager:
+  enabled: false # no on-call pager exists for a portfolio project; running it would just burn RAM on a 2-node t3.micro cluster
+
+prometheus:
+  prometheusSpec:
+    retention: 6h # short retention is a deliberate disk-size tradeoff for a 1GiB-RAM, small-disk node
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    additionalScrapeConfigs:
+      - job_name: hermes-api
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["hermes-api.hermes.svc.cluster.local:8080"]
+      - job_name: hermes-worker
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["hermes-worker.hermes.svc.cluster.local:9090"]
+
+grafana:
+  enabled: true
+  adminPassword: "REPLACE_BEFORE_PRODUCTION"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 200m
+      memory: 192Mi
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+
+kubeStateMetrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true

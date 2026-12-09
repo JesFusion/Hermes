@@ -1,0 +1,30 @@
+clusterName: hermes-logs
+nodeGroup: single-node
+
+replicas: 1
+
+esConfig:
+  elasticsearch.yml: |
+    discovery.type: single-node
+    # xpack.security.enabled: false means no authentication at all. Acceptable only
+    # because this has no Service exposed outside the cluster network; a real
+    # deployment would enable xpack security + TLS with credentials in Secrets Manager.
+    xpack.security.enabled: false
+
+esJavaOpts: "-Xmx384m -Xms384m" # caps JVM heap under the pod's memory limit below; an uncapped heap on a 1GiB node is the most common cause of an OOM-killed Elasticsearch pod
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 500m
+    memory: 768Mi
+
+volumeClaimTemplate:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+
+antiAffinity: "soft"
