@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-worker
+  namespace: hermes
+  labels:
+    app: hermes-worker
+spec:
+  replicas: 1 # just the HPA's starting point; hpa.yaml takes over actual scaling once applied
+  selector:
+    matchLabels:
+      app: hermes-worker
+  template:
+    metadata:
+      labels:
+        app: hermes-worker
+    spec:
+      terminationGracePeriodSeconds: 30 # must cover the slowest simulated job type (transcode, ~4s) plus retry backoff headroom
+      containers:
+        - name: hermes-worker
+          image: hermes-worker
+          ports:
+            - containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: hermes-config
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 9090
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 9090
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 24Mi
+            limits:
+              cpu: 300m
+              memory: 96Mi
+---
+# This Service has no external-facing purpose: workers never receive inbound job
+# traffic, only Redis pops. It exists so Prometheus has a stable selector to scrape
+# /metrics from every worker pod regardless of how many the HPA currently runs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes-worker
+  namespace: hermes
+spec:
+  selector:
+    app: hermes-worker
+  ports:
+    - port: 9090
+      targetPort: 9090

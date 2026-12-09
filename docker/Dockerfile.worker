@@ -1,0 +1,18 @@
+# Same static-binary-on-scratch pattern as Dockerfile.api; keep the two in sync.
+FROM golang:1.22-alpine AS builder
+
+WORKDIR /src
+
+COPY go.mod ./
+COPY cmd ./cmd
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /hermes-worker ./cmd/worker
+
+FROM scratch
+
+COPY --from=builder /hermes-worker /hermes-worker
+
+EXPOSE 9090
+
+ENTRYPOINT ["/hermes-worker"]

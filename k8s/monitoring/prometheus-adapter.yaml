@@ -1,0 +1,27 @@
+# Bridges Prometheus (which the HPA cannot query directly) and the Kubernetes
+# external.metrics.k8s.io API (which the HPA can query); without this adapter,
+# hermes_queue_depth is just a number sitting in Prometheus's TSDB.
+prometheus:
+  url: http://kube-prometheus-stack-prometheus.monitoring.svc
+  port: 9090
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+rules:
+  default: false
+  external:
+    - seriesQuery: 'hermes_queue_depth{namespace="hermes"}'
+      resources:
+        # Getting this label-to-namespace mapping wrong means the External metric
+        # either matches nothing (HPA sees no data) or matches everything cluster-wide.
+        overrides:
+          namespace: {resource: "namespace"}
+      name:
+        as: "hermes_queue_depth"
+      metricsQuery: 'avg(hermes_queue_depth{<<.LabelMatchers>>})'

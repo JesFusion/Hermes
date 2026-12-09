@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hermes
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - redis-deployment.yaml
+  - api-deployment.yaml
+  - worker-deployment.yaml
+  - hpa.yaml
+  - ingress.yaml
+# secrets.yaml.example is deliberately not listed above: it's a template, not a
+# manifest to apply directly. Copy it to secrets.yaml with real values first.
+images:
+  - name: hermes-api
+    newName: hermes-api # overwritten by `kustomize edit set image` in CI; left as a no-op placeholder for local dry runs
+  - name: hermes-worker
+    newName: hermes-worker

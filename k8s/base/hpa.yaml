@@ -1,0 +1,29 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hermes-worker-hpa
+  namespace: hermes
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hermes-worker
+  minReplicas: 1
+  maxReplicas: 10
+  metrics:
+    # External metric sourced from Prometheus via the Prometheus Adapter, not a
+    # built-in resource metric; see k8s/monitoring/prometheus-adapter.yaml.
+    - type: External
+      external:
+        metric:
+          name: hermes_queue_depth
+        target:
+          type: AverageValue
+          averageValue: "5"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60
+    # No stabilization window on scaleUp is deliberate: react immediately to a backlog
+    # spike. scaleDown keeps a 60s window to avoid thrashing replicas up and down.
+    scaleUp:
+      stabilizationWindowSeconds: 0
